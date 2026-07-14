@@ -1,0 +1,82 @@
+blueprint:
+  name: LG webOS Ultimate Cinema Mode 🎬
+  description: Automatically dim the lights when a media app (like Netflix) starts playing on your LG TV, and turn them back on when paused or stopped. Perfect for movie nights!
+  domain: automation
+  author: Zedan2552000
+  input:
+    tv_entity:
+      name: LG webOS Smart TV
+      description: The media player entity for your LG TV.
+      selector:
+        entity:
+          domain: media_player
+          integration: webostv
+    light_entity:
+      name: Cinema Lights
+      description: The light(s) to control during playback.
+      selector:
+        entity:
+          domain: light
+    dim_brightness:
+      name: Dimmed Brightness
+      description: Brightness level when media is playing (0-255). Set to 0 to turn off completely.
+      default: 25
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: slider
+    normal_brightness:
+      name: Normal Brightness
+      description: Brightness level when media is paused or stopped (0-255).
+      default: 255
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: slider
+
+trigger:
+  - platform: state
+    entity_id: !input tv_entity
+    to: "playing"
+    id: "playing"
+  - platform: state
+    entity_id: !input tv_entity
+    to: "paused"
+    id: "paused"
+  - platform: state
+    entity_id: !input tv_entity
+    to: "idle"
+    id: "stopped"
+  - platform: state
+    entity_id: !input tv_entity
+    to: "off"
+    id: "stopped"
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: "playing"
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id: !input light_entity
+            data:
+              brightness: !input dim_brightness
+              transition: 3
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: "paused"
+              - condition: trigger
+                id: "stopped"
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id: !input light_entity
+            data:
+              brightness: !input normal_brightness
+              transition: 2
